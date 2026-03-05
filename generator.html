@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>CertifyPro Ultimate Bulk Generator</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+
+<style>
+body{
+    margin:0;
+    font-family:'Poppins', sans-serif;
+    background:linear-gradient(135deg,#1c1c1c,#2c2c2c);
+}
+.container{
+    max-width:950px;
+    margin:40px auto;
+    background:white;
+    padding:40px;
+    border-radius:12px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.3);
+    text-align:center;
+}
+h1{ margin-bottom:10px; font-weight:600; }
+.subtitle{ color:#777; margin-bottom:30px; }
+input, select{ padding:12px; margin:10px; width:260px; border-radius:6px; border:1px solid #ccc; }
+button{ padding:12px 25px; margin:10px; border:none; border-radius:6px; font-weight:600; cursor:pointer; }
+.primary{ background:#caa850; color:white; }
+.secondary{ background:#333; color:white; }
+
+#certificate{
+    width:1000px;
+    height:700px;
+    margin:40px auto;
+    background:white;
+    border:15px solid #caa850;
+    padding:80px;
+    position:relative;
+    box-sizing:border-box;
+}
+
+.logo{
+    position:absolute;
+    max-height:100px;
+    max-width:200px;
+}
+
+.cert-title{ font-size:52px; letter-spacing:2px; margin-top:140px; }
+.name{ font-size:48px; margin:40px 0; font-weight:bold; color:#000; }
+.details{ font-size:20px; }
+.footer{ position:absolute; bottom:80px; left:0; right:0; text-align:center; }
+.watermark{ position:absolute; bottom:20px; right:30px; font-size:14px; opacity:0.3; }
+.notice{ margin-top:20px; color:#555; font-size:14px; }
+
+/* Template Styles */
+.template1{ border:15px solid #caa850; }
+.template1 .cert-title{ font-family:'Playfair Display', serif; color:#caa850; }
+.template1 .name{ color:#000; }
+
+.template2{ border:8px solid #333; padding:60px; }
+.template2 .cert-title{ font-family:'Poppins', sans-serif; color:#333; font-size:48px; margin-top:100px; }
+.template2 .name{ color:#444; }
+
+.template3{ border:10px dotted #6b4f4f; padding:70px; }
+.template3 .cert-title{ font-family:'Dancing Script', cursive; font-size:54px; color:#6b4f4f; margin-top:120px; }
+.template3 .name{ font-family:'Dancing Script', cursive; font-size:50px; color:#000; }
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1>CertifyPro Ultimate Bulk Generator</h1>
+<p class="subtitle">Professional Bulk Certificate Generator for Schools & Events</p>
+
+<p>Upload CSV file with column header: <b>name</b></p>
+<input type="file" id="csvFile" accept=".csv"><br>
+<input type="file" id="logoUpload" accept="image/*"><br>
+<input type="text" id="eventTitle" placeholder="Event Title"><br>
+<input type="date" id="eventDate"><br>
+
+<select id="templateSelect">
+    <option value="template1">Gold Classic</option>
+    <option value="template2">Minimal Modern</option>
+    <option value="template3">Elegant Script</option>
+</select><br>
+
+<select id="colorSelect">
+    <option value="">Default Color</option>
+    <option value="#caa850">Gold</option>
+    <option value="#999999">Silver</option>
+    <option value="#3b82f6">Blue</option>
+    <option value="#6b4f4f">Maroon</option>
+    <option value="#008080">Teal</option>
+    <option value="#000080">Navy</option>
+</select><br>
+
+<button class="secondary" onclick="processCSV()">Preview First Name</button>
+<button class="primary" onclick="generateAll()">Generate Bulk (₱299)</button>
+
+<p class="notice">
+Send ₱299 via GCash to <b>09854854200</b> before bulk download.
+Click Generate only after payment.
+</p>
+</div>
+
+<div id="certificate" class="template1">
+    <img id="schoolLogo" class="logo" style="display:none;">
+    <div class="cert-title">Certificate of Appreciation</div>
+    <p class="details">This certificate is proudly presented to</p>
+    <div class="name" id="certName">Name Here</div>
+    <p class="details">For exemplary participation in</p>
+    <div class="details" id="certEvent"></div>
+    <p class="details" id="certDate"></p>
+    <div class="footer">
+        ___________________________<br>
+        Authorized Signature
+    </div>
+    <div class="watermark" id="watermark">Bulk Version</div>
+</div>
+
+<script>
+let namesList = [];
+
+document.getElementById("logoUpload").addEventListener("change", function(){
+    const file = this.files[0];
+    if(file){
+        const reader = new FileReader();
+        reader.onload = function(e){
+            const logo = document.getElementById("schoolLogo");
+            logo.src = e.target.result;
+            logo.style.display = "block";
+            const template = document.getElementById("templateSelect").value;
+            if(template==="template2"){ logo.style.top="40px"; logo.style.left="60px"; logo.style.transform="none"; }
+            else{ logo.style.top="40px"; logo.style.left="50%"; logo.style.transform="translateX(-50%)"; }
+        }
+        reader.readAsDataURL(file);
+    }
+});
+
+document.getElementById("templateSelect").addEventListener("change", function(){
+    const cert = document.getElementById("certificate");
+    cert.className = this.value;
+    const logo = document.getElementById("schoolLogo");
+    if(logo.style.display==="block"){
+        if(this.value==="template2"){ logo.style.top="40px"; logo.style.left="60px"; logo.style.transform="none"; }
+        else{ logo.style.top="40px"; logo.style.left="50%"; logo.style.transform="translateX(-50%)"; }
+    }
+    applyColor();
+});
+
+document.getElementById("colorSelect").addEventListener("change", applyColor);
+
+function applyColor(){
+    const color = document.getElementById("colorSelect").value;
+    const template = document.getElementById("certificate");
+    if(color) template.querySelector(".cert-title").style.color=color;
+    else{
+        // Reset to default based on template
+        const t = document.getElementById("templateSelect").value;
+        if(t==="template1") template.querySelector(".cert-title").style.color="#caa850";
+        else if(t==="template2") template.querySelector(".cert-title").style.color="#333";
+        else template.querySelector(".cert-title").style.color="#6b4f4f";
+    }
+}
+
+function processCSV(){
+    const file = document.getElementById('csvFile').files[0];
+    if(!file){ alert("Upload CSV first."); return; }
+    Papa.parse(file, { header:true, complete: function(results){
+        namesList = results.data.filter(row => row.name);
+        if(namesList.length===0){ alert("No valid names found."); return; }
+        document.getElementById("certName").innerText = namesList[0].name;
+        document.getElementById("certEvent").innerText = document.getElementById("eventTitle").value;
+        document.getElementById("certDate").innerText = document.getElementById("eventDate").value;
+        applyColor();
+        alert("Preview loaded successfully.");
+    }});
+}
+
+async function generateAll(){
+    if(namesList.length===0){ alert("Upload and preview CSV first."); return; }
+    const confirmPayment = confirm("Confirm you have sent ₱299 to 09854854200.\nClick OK to proceed.");
+    if(!confirmPayment) return;
+
+    document.getElementById("watermark").style.display="none";
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF("landscape","pt","a4");
+
+    for(let i=0;i<namesList.length;i++){
+        document.getElementById("certName").innerText = namesList[i].name;
+        const canvas = await html2canvas(document.getElementById("certificate"));
+        const imgData = canvas.toDataURL("image/png");
+        if(i>0) pdf.addPage();
+        pdf.addImage(imgData,"PNG",0,0,842,595);
+    }
+
+    pdf.save("Bulk_Certificates.pdf");
+    alert("Multi-Page PDF Generated Successfully!");
+}
+</script>
+
+</body>
+</html>
